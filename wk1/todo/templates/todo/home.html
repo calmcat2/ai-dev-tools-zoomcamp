@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+
+{% block title %}Home - Todo App{% endblock %}
+
+{% block content %}
+<div class="header">
+    <h1>Welcome to Todo App</h1>
+</div>
+
+<div class="main-section">
+    <p>Manage your tasks efficiently.</p>
+    <a href="{% url 'todo_list' %}" class="btn">Go to Dashboard</a>
+</div>
+{% endblock %}

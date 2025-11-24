@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Dashboard{% endblock %}
+
+{% block content %}
+<div class="header">
+    <h1>My Dashboard</h1>
+    <a href="{% url 'todo_create' %}" class="btn">+ New Task</a>
+</div>
+
+<!-- Today's Tasks (Main View) -->
+<div class="main-section">
+    <h2 class="section-title">Today's Tasks ({{ today_todos|length }})</h2>
+    <div class="task-list">
+        {% for todo in today_todos %}
+        <div class="task-item">
+            <a href="{% url 'todo_resolve' todo.pk %}" class="task-checkbox" title="Mark as done">✓</a>
+            <div class="task-content">
+                <details class="task-details">
+                    <summary>
+                        <div class="task-header">
+                            <h3 class="task-title">{{ todo.title }}</h3>
+                            <div class="task-meta">
+                                {% if todo.due_date %}
+                                Due: <span class="due-date">{{ todo.due_date }}</span>
+                                {% else %}
+                                No due date
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="task-actions">
+                            <a href="{% url 'todo_update' todo.pk %}" class="btn-action btn-edit" title="Edit">Edit</a>
+                            <a href="{% url 'todo_delete' todo.pk %}" class="btn-action btn-delete"
+                                title="Delete">Delete</a>
+                        </div>
+                    </summary>
+                    {% if todo.description %}
+                    <p class="task-desc">{{ todo.description }}</p>
+                    {% else %}
+                    <p class="task-desc">No description provided.</p>
+                    {% endif %}
+                </details>
+            </div>
+        </div>
+        {% empty %}
+        <div style="text-align: center; color: var(--text-muted); padding: 20px;">No tasks due today.</div>
+        {% endfor %}
+    </div>
+</div>
+
+
+<!-- Active Tasks Dropdown -->
+<div class="tab-panel">
+    <ul class="tab-list">
+        <li><button class="tab-button active" onclick="switchTab(event, 'active-tasks')">Active Tasks ({{ unfinished_todos|length }})</button></li>
+        <li><button class="tab-button" onclick="switchTab(event, 'completed-tasks')">Completed Tasks ({{ finished_todos|length }})</button></li>
+        <li><button class="tab-button" onclick="switchTab(event, 'calendar-view')">Calendar View</button></li>
+    </ul>
+    <!-- Active Tasks Tab -->
+    <div id="active-tasks" class="tab-content active">
+        <div class="task-list">
+            {% for todo in unfinished_todos %}
+            <div class="task-item">
+                <a href="{% url 'todo_resolve' todo.pk %}" class="task-checkbox" title="Mark as done">✓</a>
+                <div class="task-content">
+                    <details class="task-details">
+                        <summary>
+                            <div class="task-header">
+                                <h3 class="task-title">{{ todo.title }}</h3>
+                                <div class="task-meta">
+                                    {% if todo.due_date %}
+                                    Due: <span class="due-date">{{ todo.due_date }}</span>
+                                    {% else %}
+                                    No due date
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="task-actions">
+                                <a href="{% url 'todo_update' todo.pk %}" class="btn-action btn-edit"
+                                    title="Edit">Edit</a>
+                                <a href="{% url 'todo_delete' todo.pk %}" class="btn-action btn-delete"
+                                    title="Delete">Delete</a>
+                            </div>
+                        </summary>
+                        {% if todo.description %}
+                        <p class="task-desc">{{ todo.description }}</p>
+                        {% else %}
+                        <p class="task-desc">No description provided.</p>
+                        {% endif %}
+                    </details>
+                </div>
+            </div>
+            {% empty %}
+            <div style="text-align: center; color: var(--text-muted); padding: 20px;">No active tasks.</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Completed Tasks Tab -->
+    <div id="completed-tasks" class="tab-content">
+        <div class="task-list" style="opacity: 0.7;">
+            {% for todo in finished_todos %}
+            <div class="task-item">
+                <a href="{% url 'todo_resolve' todo.pk %}" class="task-checkbox checked" title="Mark as active">✓</a>
+                <div class="task-content">
+                    <div class="task-header">
+                        <h3 class="task-title" style="text-decoration: line-through;">{{ todo.title }}</h3>
+                        <div class="task-meta">Done</div>
+                    </div>
+                </div>
+                <div class="task-actions">
+                    <a href="{% url 'todo_delete' todo.pk %}" class="btn-action btn-delete" title="Delete">Delete</a>
+                </div>
+            </div>
+            {% empty %}
+            <div style="text-align: center; color: var(--text-muted); padding: 20px;">No completed tasks.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Calendar View Tab -->
+    <div id="calendar-view" class="tab-content">
+        <div class="calendar-nav">
+            <a href="?year={{ prev_year }}&month={{ prev_month }}#calendar-view"
+                onclick="setTimeout(() => switchTab(event, 'calendar-view'), 100)">&lt; Previous</a>
+            <span>{{ month_name }} {{ current_year }}</span>
+            <a href="?year={{ next_year }}&month={{ next_month }}#calendar-view"
+                onclick="setTimeout(() => switchTab(event, 'calendar-view'), 100)">Next &gt;</a>
+        </div>
+        {{ calendar|safe }}
+    </div>
+</div>
+
+<script>
+    function switchTab(event, tabId) {
+        // Prevent default if event exists
+        if (event && event.preventDefault) {
+            event.preventDefault();
+        }
+
+        // Hide all tab contents
+        const tabContents = document.querySelectorAll('.tab-content');
+        tabContents.forEach(content => content.classList.remove('active'));
+
+        // Remove active class from all buttons
+        const tabButtons = document.querySelectorAll('.tab-button');
+        tabButtons.forEach(button => button.classList.remove('active'));
+
+        // Show selected tab content
+        document.getElementById(tabId).classList.add('active');
+
+        // Add active class to corresponding button
+        const buttons = {
+            'active-tasks': 0,
+            'completed-tasks': 1,
+            'calendar-view': 2
+        };
+        if (buttons[tabId] !== undefined) {
+            tabButtons[buttons[tabId]].classList.add('active');
+        }
+    }
+
+    // On page load, check if there's a hash and switch to that tab
+    window.addEventListener('DOMContentLoaded', function () {
+        const hash = window.location.hash.substring(1); // Remove the #
+        if (hash && document.getElementById(hash)) {
+            switchTab(null, hash);
+        }
+    });
+</script>
+{% endblock %}
